@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using TCC.Contabilidade.API.Middlewares;
+using TCC.Contabilidade.Application.ContaFacil;
 using TCC.Contabilidade.Application.Interfaces;
 using TCC.Contabilidade.Application.Services;
+using TCC.Contabilidade.Infrastructure;
 using TCC.Contabilidade.Infrastructure.Cache;
 using TCC.Contabilidade.Infrastructure.Data;
 using TCC.Contabilidade.Infrastructure.Integrations;
@@ -91,8 +93,8 @@ else
 // =============================
 // DEPENDENCY INJECTION — CONTAFÁCIL + CLEAN ARCHITECTURE
 // =============================
-builder.Services.AddScoped<ContaFacilAuditService>();
-builder.Services.AddHttpClient<ContaFacilCnpjService>();
+builder.Services.AddContaFacilApplication();
+builder.Services.AddContaFacilInfrastructure(builder.Configuration);
 
 builder.Services.AddScoped<IUsuarioRepository, UsuarioRepository>();
 builder.Services.AddScoped<IConviteRepository, ConviteRepository>();
@@ -211,6 +213,7 @@ if (!usePostgres)
 // =============================
 // MIDDLEWARE PIPELINE
 // =============================
+app.UseMiddleware<ContaFacilExceptionMiddleware>();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseCors("DefaultPolicy");
 

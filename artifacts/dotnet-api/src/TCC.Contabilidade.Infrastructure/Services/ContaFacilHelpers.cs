@@ -3,16 +3,15 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
+using TCC.Contabilidade.Application.ContaFacil.Interfaces;
 using TCC.Contabilidade.Domain.Entities.ContaFacil;
-using TCC.Contabilidade.Infrastructure.Data;
+using TCC.Contabilidade.Domain.ValueObjects;
 
 namespace TCC.Contabilidade.Infrastructure.Services;
 
-public class ContaFacilAuthHelper
+public sealed class ContaFacilAuthHelper : ICfAuthTokenProvider
 {
     private readonly string _jwtSecret;
 
@@ -29,13 +28,13 @@ public class ContaFacilAuthHelper
 
     public string JwtSecret => _jwtSecret;
 
-    public static string HashPassword(string password)
+    public string HashPassword(string password)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password + "contafacil_salt"));
         return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 
-    public static bool VerifyPassword(string password, string storedHash)
+    public bool VerifyPassword(string password, string storedHash)
     {
         return string.Equals(HashPassword(password), storedHash, StringComparison.OrdinalIgnoreCase);
     }
@@ -70,51 +69,7 @@ public class ContaFacilAuthHelper
     }
 }
 
-public class ContaFacilAuditService
-{
-    private readonly ContaFacilDbContext _db;
-
-    public ContaFacilAuditService(ContaFacilDbContext db)
-    {
-        _db = db;
-    }
-
-    public async Task LogAsync(
-        int? userId,
-        string username,
-        string role,
-        string action,
-        string entity,
-        int? entityId = null,
-        string? entityName = null,
-        object? details = null,
-        string? ipAddress = null)
-    {
-        try
-        {
-            _db.AuditLogs.Add(new CfAuditLog
-            {
-                UserId = userId,
-                Username = username,
-                Role = role,
-                Action = action,
-                Entity = entity,
-                EntityId = entityId,
-                EntityName = entityName,
-                Details = details != null ? JsonSerializer.Serialize(details) : null,
-                IpAddress = ipAddress,
-                CreatedAt = DateTime.UtcNow,
-            });
-            await _db.SaveChangesAsync();
-        }
-        catch
-        {
-            // Audit log failures should never break business operations
-        }
-    }
-}
-
-public class ContaFacilCnpjService
+public sealed class ContaFacilCnpjService : ICfCnpjLookupGateway
 {
     public const string Source = "BrasilAPI (agregador público; não é a Receita Federal)";
     public const string SourceUrl = "https://brasilapi.com.br/docs";
@@ -127,44 +82,14 @@ public class ContaFacilCnpjService
         _http.Timeout = TimeSpan.FromSeconds(8);
     }
 
-    public static string Normalize(string input)
-    {
-        return Regex.Replace(input, @"[.\-/\s]", "").ToUpperInvariant();
-    }
-
-    public static bool IsValid(string? input)
-    {
-        if (string.IsNullOrWhiteSpace(input)) return false;
-        if (Regex.IsMatch(input, @"[^\da-z./\-\s]", RegexOptions.IgnoreCase)) return false;
-        var cnpj = Normalize(input);
-        if (!Regex.IsMatch(cnpj, @"^[A-Z0-9]{12}\d{2}$")) return false;
-        if (Regex.IsMatch(cnpj, @"^(\d)\1{13}$")) return false;
-
-        int CalcDigit(string val)
-        {
-            int sum = 0, weight = 2;
-            for (int i = val.Length - 1; i >= 0; i--)
-            {
-                sum += (val[i] - '0') * weight;
-                weight = weight == 9 ? 2 : weight + 1;
-            }
-            var rem = sum % 11;
-            return rem < 2 ? 0 : 11 - rem;
-        }
-
-        var d1 = CalcDigit(cnpj[..12]);
-        var d2 = CalcDigit(cnpj[..12] + d1);
-        return cnpj.EndsWith($"{d1}{d2}");
-    }
-
     public async Task<(bool Ok, int StatusCode, object Payload)> LookupAsync(string rawCnpj)
     {
-        if (!IsValid(rawCnpj))
+        if (!CnpjValidator.IsValid(rawCnpj))
         {
             return (false, 400, new { error = "CNPJ inválido." });
         }
 
-        var normalized = Normalize(rawCnpj);
+        var normalized = CnpjValidator.Normalize(rawCnpj);
         try
         {
             using var res = await _http.GetAsync($"https://brasilapi.com.br/api/cnpj/v1/{normalized}");
@@ -217,6 +142,43 @@ public class ContaFacilCnpjService
     }
 }
 
+public sealed class ContaFacilLocalFileStorageService : ICfFileStorageService
+{
+    private readonly string _uploadsRoot;
+
+    public ContaFacilLocalFileStorageService()
+    {
+        _uploadsRoot = Path.Combine(AppContext.BaseDirectory, "uploads");
+        Directory.CreateDirectory(_uploadsRoot);
+    }
+
+    public (string UploadUrl, string ObjectPath) CreateUploadSlot(int companyId, string fileName)
+    {
+        var key = $"{companyId}_{Guid.NewGuid():N}_{Path.GetFileName(fileName)}";
+        var objectPath = $"local:{key}";
+        var uploadUrl = $"/api/documents/upload/{Uri.EscapeDataString(key)}";
+        return (uploadUrl, objectPath);
+    }
+
+    public async Task SaveRawFileAsync(string key, Stream body, CancellationToken ct = default)
+    {
+        var safeKey = Path.GetFileName(Uri.UnescapeDataString(key));
+        var fullPath = Path.Combine(_uploadsRoot, safeKey);
+        await using var fs = File.Create(fullPath);
+        await body.CopyToAsync(fs, ct);
+    }
+
+    public async Task<byte[]?> ReadLocalFileAsync(string objectPath, CancellationToken ct = default)
+    {
+        var key = Path.GetFileName(objectPath["local:".Length..]);
+        var fullPath = Path.Combine(_uploadsRoot, key);
+        if (!File.Exists(fullPath)) return null;
+        return await File.ReadAllBytesAsync(fullPath, ct);
+    }
+
+    public byte[] BuildSeedPdf(CfDocument doc) => ContaFacilPdfHelper.BuildSeedPdf(doc);
+}
+
 public static class ContaFacilPdfHelper
 {
     public static byte[] BuildSeedPdf(CfDocument doc)
@@ -240,7 +202,7 @@ public static class ContaFacilPdfHelper
 
         var lines = new List<string>
         {
-            "ContaFacil - Documento do Portal (.NET 8 / ASP.NET Core)",
+            "ContaFacil - Documento do Portal (.NET 8 / Clean Architecture)",
             $"Titulo: {Safe(doc.Title)}",
             $"Categoria: {Safe(doc.Category)}",
             $"Competencia: {Safe(doc.ReferencePeriod ?? "12/2026")}",
