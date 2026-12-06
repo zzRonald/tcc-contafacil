@@ -87,15 +87,17 @@ Com o ContaFácil, **Gestor**, **Contador** e **Cliente** trabalham sobre a mesm
    - **O que faz**: ao digitar um CNPJ no cadastro de empresas, o backend valida o algoritmo de dígitos verificadores (incluindo suporte ao novo padrão alfanumérico) e consulta a **BrasilAPI** (`https://brasilapi.com.br/docs`) para preencher automaticamente razão social, nome fantasia, endereço, telefone, e-mail e atividade/setor.
    - **Transparência**: a BrasilAPI atua como agregador público de dados cadastrais (não substitui consulta autenticada direta na Receita Federal).
 
-2. **Armazenamento de Arquivos em Nuvem — Object Storage**
-   - **O que faz**: o Portal de Documentos usa URLs assinadas de upload e download autenticado para armazenar PDFs, imagens (PNG/JPG), DOCX, XLSX e CSV de até 15 MB, com validação de tipo de arquivo no servidor e controle de versões.
+2. **Armazenamento de Arquivos — Upload e Download Autenticado**
+   - **O que faz**: o Portal de Documentos oferece upload seguro e download autenticado de PDFs, imagens (PNG/JPG), DOCX, XLSX e CSV de até 15 MB, com validação de acesso por empresa e controle de versões, além de geração de PDF para os documentos iniciais de demonstração.
 
-3. **Banco de Dados Relacional — PostgreSQL + Drizzle ORM**
-   - Persistência estruturada de 12 tabelas principais: usuários, empresas, funcionários, férias, notas fiscais, financeiro, obrigações fiscais, honorários, convites, documentos, mensagens e logs de auditoria.
+3. **Banco de Dados Relacional — Entity Framework Core (SQL Server + PostgreSQL)**
+   - Persistência estruturada em **12 tabelas** via **Entity Framework Core 8** (`ContaFacilDbContext`): usuários, empresas, funcionários, férias, notas fiscais, financeiro, obrigações fiscais, honorários, convites, documentos, mensagens e logs de auditoria.
+   - **Suporte duplo de provedor**: configurado com **SQL Server** (`Microsoft.EntityFrameworkCore.SqlServer`) para execução local no Visual Studio / SQL Server (`EnsureCreated()` automático) e **PostgreSQL** (`Npgsql.EntityFrameworkCore.PostgreSQL`) quando executado em ambiente de nuvem via `DATABASE_URL`.
 
-4. **API REST Tipada com OpenAPI + Zod**
-   - Contrato único em OpenAPI 3.1 (`lib/api-spec/openapi.yaml`) que gera clientes e validações tipadas compartilhadas entre o servidor Express, a interface Web (React + Vite) e o aplicativo móvel (Expo).
-   - Autenticação via **JWT (JSON Web Token)** com controle de acesso por perfil e isolamento por empresa (`requireCompanyAccess`).
+4. **API REST em ASP.NET Core 8 + JWT Authentication + Swagger / OpenAPI**
+   - Arquitetura em camadas (`TCC.Contabilidade.Domain`, `TCC.Contabilidade.Application`, `TCC.Contabilidade.Infrastructure` e `TCC.Contabilidade.API`) servindo tanto a aplicação Web quanto o aplicativo móvel.
+   - Autenticação via **JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`)** com controle de acesso por perfil (Gestor, Contador e Cliente) e isolamento de dados por empresa.
+   - Documentação interativa **Swagger / OpenAPI (`Swashbuckle.AspNetCore`)** disponível em `/api/swagger` com suporte a autenticação Bearer.
 
 5. **Exportação de Relatórios (PDF e CSV)**
    - Geração de relatórios estruturados em **CSV** (planilhas) e **PDF** (Agenda Fiscal, Portal de Documentos, Demonstrativo Financeiro / DRE e Simulação de IR).
@@ -108,8 +110,18 @@ Com o ContaFácil, **Gestor**, **Contador** e **Cliente** trabalham sobre a mesm
 
 ## 4. Resumo da Stack Tecnológica
 
-- **Frontend Web**: React, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), Recharts, TanStack Query, Wouter.
-- **Mobile**: Expo (React Native) + Expo Router.
-- **Backend**: Node.js 24, Express 5, TypeScript, JWT, Zod.
-- **Banco de Dados**: PostgreSQL com Drizzle ORM.
-- **Monorepo**: pnpm Workspaces com pacotes compartilhados (`db`, `api-spec`, `api-zod`, `api-client-react`).
+- **Backend (API REST)**: **.NET 8 / ASP.NET Core** (Clean Architecture em 4 camadas: `Domain`, `Application`, `Infrastructure`, `API`).
+- **ORM e Banco de Dados**: **Entity Framework Core 8** com **SQL Server** (`Microsoft.EntityFrameworkCore.SqlServer`) pronto para execução local e **PostgreSQL** (`Npgsql.EntityFrameworkCore.PostgreSQL`) para execução em nuvem.
+- **Autenticação e Segurança**: **JWT Authentication** (`Microsoft.AspNetCore.Authentication.JwtBearer`) + controle de acesso por perfil (RBAC) e trilha de auditoria.
+- **Documentação da API**: **Swagger / OpenAPI** (`Swashbuckle.AspNetCore`) em `/api/swagger`.
+- **Versionamento**: **Git / GitHub** (`https://github.com/zzRonald/tcc-contafacil`).
+- **Frontend Web**: React 19, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix), Recharts, TanStack Query, Wouter.
+- **Aplicativo Móvel**: Expo (React Native) + Expo Router.
+
+---
+
+## 5. Como executar o backend .NET 8 localmente com SQL Server
+
+1. Abra a solução em `artifacts/dotnet-api/` no Visual Studio ou VS Code.
+2. Configure a string de conexão do seu SQL Server em `artifacts/dotnet-api/src/TCC.Contabilidade.API/appsettings.json` (`ConnectionStrings:DefaultConnection`) e defina `"Database": { "Provider": "SqlServer" }`.
+3. Execute o projeto `TCC.Contabilidade.API` (`dotnet run`). O Entity Framework Core criará o schema automaticamente e o Swagger estará disponível em `/api/swagger`.
