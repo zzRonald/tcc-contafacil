@@ -1,0 +1,40 @@
+import { Router, type IRouter } from "express";
+import healthRouter from "./health";
+import authRouter from "./auth";
+import usersRouter from "./users";
+import companiesRouter from "./companies";
+import employeesRouter from "./employees";
+import vacationsRouter from "./vacations";
+import invoicesRouter from "./invoices";
+import financialsRouter from "./financials";
+import dashboardRouter from "./dashboard";
+import invitesRouter from "./invites";
+import irRouter from "./ir";
+import auditLogsRouter from "./auditLogs";
+import obligationsRouter from "./obligations";
+import feesRouter from "./fees";
+import documentsRouter from "./documents";
+import messagesRouter from "./messages";
+import fiscalRouter from "./fiscal";
+
+const router: IRouter = Router();
+
+router.use(healthRouter);
+router.use(authRouter);
+router.use(usersRouter);
+router.use(companiesRouter);
+router.use(employeesRouter);
+router.use(vacationsRouter);
+router.use(invoicesRouter);
+router.use(financialsRouter);
+router.use(dashboardRouter);
+router.use(invitesRouter);
+router.use(irRouter);
+router.use(auditLogsRouter);
+router.use(obligationsRouter);
+router.use(feesRouter);
+router.use(documentsRouter);
+router.use(messagesRouter);
+router.use(fiscalRouter);
+
+export default router;

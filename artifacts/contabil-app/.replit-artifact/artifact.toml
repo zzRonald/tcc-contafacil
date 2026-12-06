@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/mobile/"
+title = "ContaFácil — Sistema de Contabilidade"
+version = "1.0.0"
+id = "artifacts/contabil-app"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/mobile/" ]
+localPort = 21065
+
+[services.development]
+run = "pnpm --filter @workspace/contabil-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/contabil-app", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/contabil-app", "run", "serve" ]
+
+[services.env]
+PORT = "21065"
+BASE_PATH = "/mobile/"

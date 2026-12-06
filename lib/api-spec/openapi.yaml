@@ -1,0 +1,1943 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: ContaFácil - Sistema de Contabilidade API
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: auth
+    description: Authentication
+  - name: users
+    description: User management
+  - name: companies
+    description: Company management
+  - name: employees
+    description: Employee management
+  - name: vacations
+    description: Vacation management
+  - name: invoices
+    description: Invoice (NF) management
+  - name: financials
+    description: Financial records
+  - name: dashboard
+    description: Dashboard data
+
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login with username and password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginBody"
+      responses:
+        "200":
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout current user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users:
+    get:
+      operationId: listUsers
+      tags: [users]
+      summary: List all users
+      responses:
+        "200":
+          description: List of users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [users]
+      summary: Create a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserBody"
+      responses:
+        "201":
+          description: Created user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /users/{id}:
+    get:
+      operationId: getUser
+      tags: [users]
+      summary: Get user by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: User
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateUser
+      tags: [users]
+      summary: Update user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserBody"
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [users]
+      summary: Delete user
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /companies:
+    get:
+      operationId: listCompanies
+      tags: [companies]
+      summary: List companies
+      responses:
+        "200":
+          description: List of companies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Company"
+    post:
+      operationId: createCompany
+      tags: [companies]
+      summary: Create a new company
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCompanyBody"
+      responses:
+        "201":
+          description: Created company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+
+  /cnpj/{cnpj}:
+    get:
+      operationId: lookupCnpj
+      tags: [companies]
+      summary: Consult company registration data from a public aggregator
+      parameters:
+        - name: cnpj
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Registration data returned by the public aggregator
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CnpjLookupResult"
+        "400":
+          description: Invalid CNPJ
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: CNPJ not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "503":
+          description: Public aggregator unavailable or unsupported CNPJ format
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{id}:
+    get:
+      operationId: getCompany
+      tags: [companies]
+      summary: Get company by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateCompany
+      tags: [companies]
+      summary: Update company
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCompanyBody"
+      responses:
+        "200":
+          description: Updated company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+    delete:
+      operationId: deleteCompany
+      tags: [companies]
+      summary: Delete company
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /companies/{companyId}/employees:
+    get:
+      operationId: listEmployees
+      tags: [employees]
+      summary: List employees of a company
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of employees
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Employee"
+    post:
+      operationId: createEmployee
+      tags: [employees]
+      summary: Hire a new employee
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEmployeeBody"
+      responses:
+        "201":
+          description: Created employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+
+  /companies/{companyId}/employees/import:
+    post:
+      operationId: importEmployees
+      tags: [employees]
+      summary: Import authorized employee data for preparation
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImportEmployeesInput"
+      responses:
+        "200":
+          description: Employees imported for preparation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployeeImportResult"
+        "400":
+          description: Invalid or unauthorized import data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: User cannot access this company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{companyId}/fiscal-integrations:
+    get:
+      operationId: getFiscalIntegrationStatus
+      tags: [companies]
+      summary: Get safe preparation status for fiscal integrations
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Fiscal integration readiness with online sending disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FiscalIntegrationStatus"
+        "403":
+          description: User cannot access this company
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{companyId}/employees/{employeeId}:
+    get:
+      operationId: getEmployee
+      tags: [employees]
+      summary: Get employee by ID
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateEmployee
+      tags: [employees]
+      summary: Update employee (including firing)
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateEmployeeBody"
+      responses:
+        "200":
+          description: Updated employee
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Employee"
+    delete:
+      operationId: deleteEmployee
+      tags: [employees]
+      summary: Remove employee record
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: employeeId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /companies/{companyId}/vacations:
+    get:
+      operationId: listVacations
+      tags: [vacations]
+      summary: List vacations for a company
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of vacations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Vacation"
+    post:
+      operationId: createVacation
+      tags: [vacations]
+      summary: Schedule a vacation
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateVacationBody"
+      responses:
+        "201":
+          description: Created vacation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vacation"
+
+  /companies/{companyId}/vacations/{vacationId}:
+    patch:
+      operationId: updateVacation
+      tags: [vacations]
+      summary: Update vacation status
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: vacationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateVacationBody"
+      responses:
+        "200":
+          description: Updated vacation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Vacation"
+    delete:
+      operationId: deleteVacation
+      tags: [vacations]
+      summary: Delete vacation
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: vacationId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /companies/{companyId}/invoices:
+    get:
+      operationId: listInvoices
+      tags: [invoices]
+      summary: List invoices (NFs) for a company
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of invoices
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Invoice"
+    post:
+      operationId: createInvoice
+      tags: [invoices]
+      summary: Create a new invoice (NF)
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateInvoiceBody"
+      responses:
+        "201":
+          description: Created invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+
+  /companies/{companyId}/invoices/{invoiceId}:
+    get:
+      operationId: getInvoice
+      tags: [invoices]
+      summary: Get invoice by ID
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+    patch:
+      operationId: updateInvoice
+      tags: [invoices]
+      summary: Update invoice
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateInvoiceBody"
+      responses:
+        "200":
+          description: Updated invoice
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invoice"
+    delete:
+      operationId: deleteInvoice
+      tags: [invoices]
+      summary: Delete invoice
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /companies/{companyId}/financials:
+    get:
+      operationId: listFinancials
+      tags: [financials]
+      summary: List financial records for a company
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: List of financial records
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/FinancialRecord"
+    post:
+      operationId: createFinancial
+      tags: [financials]
+      summary: Create a financial record
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateFinancialBody"
+      responses:
+        "201":
+          description: Created financial record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialRecord"
+
+  /companies/{companyId}/financials/{financialId}:
+    patch:
+      operationId: updateFinancial
+      tags: [financials]
+      summary: Update financial record
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: financialId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateFinancialBody"
+      responses:
+        "200":
+          description: Updated financial record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/FinancialRecord"
+    delete:
+      operationId: deleteFinancial
+      tags: [financials]
+      summary: Delete financial record
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: financialId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /dashboard/client:
+    get:
+      operationId: getClientDashboard
+      tags: [dashboard]
+      summary: Get dashboard data for client
+      responses:
+        "200":
+          description: Client dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClientDashboard"
+
+  /dashboard/accountant:
+    get:
+      operationId: getAccountantDashboard
+      tags: [dashboard]
+      summary: Get dashboard data for accountant
+      responses:
+        "200":
+          description: Accountant dashboard data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountantDashboard"
+
+  /companies/{companyId}/documents/upload-url:
+    post:
+      operationId: createDocumentUploadUrl
+      tags: [documents]
+      summary: Create a private upload URL for a company document
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentUploadUrlInput"
+      responses:
+        "200":
+          description: Signed upload URL and private object path
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentUploadUrl"
+        "400":
+          description: Invalid file metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{companyId}/documents:
+    get:
+      operationId: listCompanyDocuments
+      tags: [documents]
+      summary: List and filter company documents
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: category
+          in: query
+          schema:
+            type: string
+            enum: [fiscal, contabil, trabalhista, societario, financeiro, outros]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending_review, approved, needs_changes]
+        - name: referencePeriod
+          in: query
+          schema:
+            type: string
+            pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+      responses:
+        "200":
+          description: Company documents
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompanyDocument"
+    post:
+      operationId: createCompanyDocument
+      tags: [documents]
+      summary: Save an uploaded company document
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentInput"
+      responses:
+        "201":
+          description: Document saved for review
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyDocument"
+        "400":
+          description: Invalid document or upload
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{companyId}/documents/{documentId}/review:
+    patch:
+      operationId: reviewCompanyDocument
+      tags: [documents]
+      summary: Approve a document or request changes
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DocumentReviewInput"
+      responses:
+        "200":
+          description: Reviewed document
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyDocument"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{companyId}/documents/{documentId}/download:
+    get:
+      operationId: downloadCompanyDocument
+      tags: [documents]
+      summary: Download a private company document
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Original document bytes
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /companies/{companyId}/messages:
+    get:
+      operationId: listCompanyMessages
+      tags: [messages]
+      summary: List company conversation messages
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Conversation messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CompanyMessage"
+    post:
+      operationId: createCompanyMessage
+      tags: [messages]
+      summary: Send a message to the company conversation
+      parameters:
+        - name: companyId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MessageInput"
+      responses:
+        "201":
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CompanyMessage"
+        "400":
+          description: Invalid message
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+      required:
+        - success
+
+    LoginBody:
+      type: object
+      properties:
+        username:
+          type: string
+        password:
+          type: string
+      required:
+        - username
+        - password
+
+    LoginResponse:
+      type: object
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+      required:
+        - token
+        - user
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        username:
+          type: string
+        email:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [admin, accountant, client]
+        companyId:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - username
+        - role
+        - createdAt
+
+    CreateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        username:
+          type: string
+        password:
+          type: string
+        email:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [admin, accountant, client]
+        companyId:
+          type: ["integer", "null"]
+      required:
+        - name
+        - username
+        - password
+        - role
+
+    UpdateUserBody:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: ["string", "null"]
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, accountant, client]
+        companyId:
+          type: ["integer", "null"]
+
+    Company:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        cnpj:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        accountantId:
+          type: ["integer", "null"]
+        clientUserId:
+          type: ["integer", "null"]
+        sector:
+          type: ["string", "null"]
+        taxRegime:
+          type: ["string", "null"]
+          enum: [simples_nacional, lucro_presumido, lucro_real, mei, outro, null]
+        status:
+          type: string
+          enum: [active, inactive]
+        createdAt:
+          type: string
+      required:
+        - id
+        - name
+        - status
+        - createdAt
+
+    CnpjLookupResult:
+      type: object
+      properties:
+        cnpj:
+          type: string
+        legalName:
+          type: string
+        tradeName:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        sector:
+          type: ["string", "null"]
+        registrationStatus:
+          type: ["string", "null"]
+        source:
+          type: string
+        sourceUrl:
+          type: string
+        consultedAt:
+          type: string
+      required:
+        - cnpj
+        - legalName
+        - source
+        - sourceUrl
+        - consultedAt
+
+    FiscalIntegrationStatus:
+      type: object
+      properties:
+        companyId:
+          type: integer
+        esocial:
+          type: object
+          properties:
+            state:
+              type: string
+              enum: [preparation_only]
+            onlineTransmissionEnabled:
+              type: boolean
+            requirements:
+              type: array
+              items:
+                type: string
+            documentationUrl:
+              type: string
+          required: [state, onlineTransmissionEnabled, requirements, documentationUrl]
+        nfse:
+          type: object
+          properties:
+            state:
+              type: string
+              enum: [not_configured]
+            environment:
+              type: string
+              enum: [not_configured]
+            onlineTransmissionEnabled:
+              type: boolean
+            requirements:
+              type: array
+              items:
+                type: string
+            documentationUrl:
+              type: string
+            homologationDocumentationUrl:
+              type: string
+          required: [state, environment, onlineTransmissionEnabled, requirements, documentationUrl, homologationDocumentationUrl]
+        checkedAt:
+          type: string
+      required: [companyId, esocial, nfse, checkedAt]
+
+    CreateCompanyBody:
+      type: object
+      properties:
+        name:
+          type: string
+        cnpj:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        accountantId:
+          type: ["integer", "null"]
+        clientUserId:
+          type: ["integer", "null"]
+        sector:
+          type: ["string", "null"]
+        taxRegime:
+          type: ["string", "null"]
+          enum: [simples_nacional, lucro_presumido, lucro_real, mei, outro, null]
+        status:
+          type: string
+          enum: [active, inactive]
+      required:
+        - name
+
+    UpdateCompanyBody:
+      type: object
+      properties:
+        name:
+          type: string
+        cnpj:
+          type: ["string", "null"]
+        address:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        accountantId:
+          type: ["integer", "null"]
+        clientUserId:
+          type: ["integer", "null"]
+        sector:
+          type: ["string", "null"]
+        taxRegime:
+          type: ["string", "null"]
+          enum: [simples_nacional, lucro_presumido, lucro_real, mei, outro, null]
+        status:
+          type: string
+          enum: [active, inactive]
+
+    Employee:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        name:
+          type: string
+        position:
+          type: string
+        department:
+          type: ["string", "null"]
+        salary:
+          type: number
+        startDate:
+          type: string
+        endDate:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, fired, vacation, leave]
+        cpf:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - companyId
+        - name
+        - position
+        - salary
+        - startDate
+        - status
+        - createdAt
+
+    CreateEmployeeBody:
+      type: object
+      properties:
+        name:
+          type: string
+        position:
+          type: string
+        department:
+          type: ["string", "null"]
+        salary:
+          type: number
+        startDate:
+          type: string
+        cpf:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, fired, vacation, leave]
+      required:
+        - name
+        - position
+        - salary
+        - startDate
+
+    EmployeeImportRecord:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+        cpf:
+          type: string
+        position:
+          type: string
+        department:
+          type: ["string", "null"]
+        salary:
+          type: number
+          minimum: 0
+        startDate:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+      required: [name, cpf, position, salary, startDate]
+
+    ImportEmployeesInput:
+      type: object
+      properties:
+        authorized:
+          type: boolean
+        employees:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/EmployeeImportRecord"
+      required: [authorized, employees]
+
+    EmployeeImportResult:
+      type: object
+      properties:
+        imported:
+          type: integer
+      required: [imported]
+
+    UpdateEmployeeBody:
+      type: object
+      properties:
+        name:
+          type: string
+        position:
+          type: string
+        department:
+          type: ["string", "null"]
+        salary:
+          type: number
+        startDate:
+          type: string
+        endDate:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, fired, vacation, leave]
+        cpf:
+          type: ["string", "null"]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+
+    Vacation:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        employeeId:
+          type: integer
+        employeeName:
+          type: string
+        startDate:
+          type: string
+        endDate:
+          type: string
+        status:
+          type: string
+          enum: [scheduled, approved, completed, cancelled]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - companyId
+        - employeeId
+        - employeeName
+        - startDate
+        - endDate
+        - status
+        - createdAt
+
+    CreateVacationBody:
+      type: object
+      properties:
+        employeeId:
+          type: integer
+        startDate:
+          type: string
+        endDate:
+          type: string
+        notes:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [scheduled, approved, completed, cancelled]
+      required:
+        - employeeId
+        - startDate
+        - endDate
+
+    UpdateVacationBody:
+      type: object
+      properties:
+        startDate:
+          type: string
+        endDate:
+          type: string
+        status:
+          type: string
+          enum: [scheduled, approved, completed, cancelled]
+        notes:
+          type: ["string", "null"]
+
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        number:
+          type: string
+        description:
+          type: string
+        value:
+          type: number
+        date:
+          type: string
+        type:
+          type: string
+          enum: [entrada, saida, servico]
+        status:
+          type: string
+          enum: [emitida, cancelada, pendente]
+        recipient:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - companyId
+        - number
+        - description
+        - value
+        - date
+        - type
+        - status
+        - createdAt
+
+    CreateInvoiceBody:
+      type: object
+      properties:
+        number:
+          type: string
+        description:
+          type: string
+        value:
+          type: number
+        date:
+          type: string
+        type:
+          type: string
+          enum: [entrada, saida, servico]
+        status:
+          type: string
+          enum: [emitida, cancelada, pendente]
+        recipient:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - number
+        - description
+        - value
+        - date
+        - type
+
+    UpdateInvoiceBody:
+      type: object
+      properties:
+        number:
+          type: string
+        description:
+          type: string
+        value:
+          type: number
+        date:
+          type: string
+        type:
+          type: string
+          enum: [entrada, saida, servico]
+        status:
+          type: string
+          enum: [emitida, cancelada, pendente]
+        recipient:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    FinancialRecord:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        month:
+          type: integer
+        year:
+          type: integer
+        revenue:
+          type: number
+        expenses:
+          type: number
+        profit:
+          type: number
+        taxes:
+          type: number
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - companyId
+        - month
+        - year
+        - revenue
+        - expenses
+        - profit
+        - taxes
+        - createdAt
+
+    CreateFinancialBody:
+      type: object
+      properties:
+        month:
+          type: integer
+        year:
+          type: integer
+        revenue:
+          type: number
+        expenses:
+          type: number
+        profit:
+          type: number
+        taxes:
+          type: number
+        notes:
+          type: ["string", "null"]
+      required:
+        - month
+        - year
+        - revenue
+        - expenses
+        - profit
+        - taxes
+
+    UpdateFinancialBody:
+      type: object
+      properties:
+        revenue:
+          type: number
+        expenses:
+          type: number
+        profit:
+          type: number
+        taxes:
+          type: number
+        notes:
+          type: ["string", "null"]
+
+    ClientDashboard:
+      type: object
+      properties:
+        company:
+          $ref: "#/components/schemas/Company"
+        currentMonthFinancial:
+          type: ["object", "null"]
+          required: [revenue, expenses, profit, taxes, month, year]
+          properties:
+            revenue:
+              type: number
+            expenses:
+              type: number
+            profit:
+              type: number
+            taxes:
+              type: number
+            month:
+              type: integer
+            year:
+              type: integer
+        totalEmployees:
+          type: integer
+        activeEmployees:
+          type: integer
+        recentInvoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+        totalInvoicesThisMonth:
+          type: integer
+        upcomingVacations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vacation"
+        financialHistory:
+          type: array
+          items:
+            $ref: "#/components/schemas/FinancialRecord"
+      required:
+        - company
+        - totalEmployees
+        - activeEmployees
+        - recentInvoices
+        - totalInvoicesThisMonth
+        - upcomingVacations
+        - financialHistory
+
+    AccountantDashboard:
+      type: object
+      properties:
+        totalCompanies:
+          type: integer
+        activeCompanies:
+          type: integer
+        totalEmployeesManaged:
+          type: integer
+        totalInvoicesThisMonth:
+          type: integer
+        companies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CompanySummary"
+        pendingVacations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vacation"
+        recentInvoices:
+          type: array
+          items:
+            $ref: "#/components/schemas/Invoice"
+      required:
+        - totalCompanies
+        - activeCompanies
+        - totalEmployeesManaged
+        - totalInvoicesThisMonth
+        - companies
+        - pendingVacations
+        - recentInvoices
+
+    CompanySummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        cnpj:
+          type: ["string", "null"]
+        sector:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [active, inactive]
+        employeeCount:
+          type: integer
+        lastMonthProfit:
+          type: ["number", "null"]
+      required:
+        - id
+        - name
+        - status
+        - employeeCount
+
+    DocumentUploadUrlInput:
+      type: object
+      properties:
+        fileName:
+          type: string
+          minLength: 1
+        contentType:
+          type: string
+        size:
+          type: integer
+          minimum: 1
+          maximum: 15728640
+      required: [fileName, contentType, size]
+
+    DocumentUploadUrl:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        objectPath:
+          type: string
+      required: [uploadUrl, objectPath]
+
+    CompanyDocument:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        title:
+          type: string
+        category:
+          type: string
+          enum: [fiscal, contabil, trabalhista, societario, financeiro, outros]
+        referencePeriod:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+          maxLength: 1000
+        fileName:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+        version:
+          type: integer
+        previousVersionId:
+          type: ["integer", "null"]
+        status:
+          type: string
+          enum: [pending_review, approved, needs_changes]
+        reviewNote:
+          type: ["string", "null"]
+        uploadedById:
+          type: integer
+        uploadedByName:
+          type: ["string", "null"]
+        reviewedById:
+          type: ["integer", "null"]
+        reviewedByName:
+          type: ["string", "null"]
+        reviewedAt:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - companyId
+        - title
+        - category
+        - fileName
+        - contentType
+        - size
+        - version
+        - status
+        - uploadedById
+        - uploadedByName
+        - reviewedByName
+        - createdAt
+        - updatedAt
+
+    DocumentInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        category:
+          type: string
+          enum: [fiscal, contabil, trabalhista, societario, financeiro, outros]
+        referencePeriod:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+          maxLength: 1000
+        fileName:
+          type: string
+        contentType:
+          type: string
+        size:
+          type: integer
+        objectPath:
+          type: string
+        previousVersionId:
+          type: ["integer", "null"]
+      required: [title, category, fileName, contentType, size, objectPath]
+
+    DocumentReviewInput:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [approved, needs_changes]
+        reviewNote:
+          type: ["string", "null"]
+          maxLength: 1000
+      required: [status]
+
+    CompanyMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+        companyId:
+          type: integer
+        documentId:
+          type: ["integer", "null"]
+        senderId:
+          type: integer
+        senderName:
+          type: string
+        senderRole:
+          type: string
+          enum: [admin, accountant, client]
+        body:
+          type: string
+        createdAt:
+          type: string
+      required: [id, companyId, senderId, senderName, senderRole, body, createdAt]
+
+    MessageInput:
+      type: object
+      properties:
+        documentId:
+          type: ["integer", "null"]
+        body:
+          type: string
+          minLength: 1
+          maxLength: 4000
+      required: [body]
